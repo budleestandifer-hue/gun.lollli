@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom Bio</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap');
+
+        :root {
+            --glow-color: #ffffff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: #050505;
+            color: #ffffff;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Background Video / Image */
+        #bg-video, #bg-image {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -2;
+            filter: brightness(0.45) contrast(1.1);
+        }
+
+        #bg-image {
+            display: none;
+        }
+
+        /* Click to Enter Overlay */
+        #enter-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.92);
+            backdrop-filter: blur(15px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            cursor: pointer;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+        }
+
+        #enter-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        #enter-text {
+            font-size: 1.5rem;
+            letter-spacing: 3px;
+            color: #fff;
+            text-shadow: 0 0 15px var(--glow-color);
+            animation: pulse 1.8s infinite;
+        }
+
+        /* Edit Button (Top Right) */
+        #edit-toggle-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 50;
+            background: rgba(20, 20, 20, 0.65);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+        }
+
+        #edit-toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 0 15px var(--glow-color);
+        }
+
+        /* Editor Modal / Panel */
+        #editor-panel {
+            position: fixed;
+            top: 0;
+            right: -380px;
+            width: 350px;
+            max-width: 90vw;
+            height: 100vh;
+            background: rgba(12, 12, 12, 0.95);
+            backdrop-filter: blur(20px);
+            border-left: 1px solid rgba(255, 255, 255, 0.15);
+            z-index: 200;
+            padding: 25px 20px;
+            overflow-y: auto;
+            transition: right 0.35s ease;
+            user-select: text;
+        }
+
+        #editor-panel.open {
+            right: 0;
+        }
+
+        .editor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .editor-header h2 {
+            font-size: 1.2rem;
+        }
+
+        .close-editor {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 1.3rem;
+            cursor: pointer;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            color: #bbb;
+            margin-bottom: 5px;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: #1a1a1a;
+            color: #fff;
+            font-size: 0.85rem;
+            outline: none;
+        }
+
+        .form-group input[type="color"] {
+            height: 36px;
+            padding: 2px;
+            cursor: pointer;
+        }
+
+        .hint {
+            font-size: 0.72rem;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        .editor-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            margin-bottom: 30px;
+        }
+
+        .btn-save {
+            flex: 1;
+            padding: 10px;
+            background: #fff;
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-reset {
+            padding: 10px 14px;
+            background: rgba(255, 70, 70, 0.2);
+            color: #ff6b6b;
+            border: 1px solid rgba(255, 70, 70, 0.4);
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        /* Main Glassmorphism Card */
+        .profile-card {
+            background: rgba(15, 15, 15, 0.55);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 20px;
+            padding: 40px 35px;
+            width: 90%;
+            max-width: 440px;
+            text-align: center;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.7);
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease-out;
+        }
+
+        /* Floating Profile Picture */
+        .pfp {
+            width: 115px;
+            height: 115px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 25px var(--glow-color);
+            animation: float 4s ease-in-out infinite;
+            margin-bottom: 15px;
+            background: #111;
+        }
+
+        /* Glowing Username */
+        .username {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-shadow: 0 0 15px var(--glow-color);
+            margin-bottom: 5px;
+        }
+
+        /* Custom Bio */
+        .bio {
+            font-size: 0.95rem;
+            color: #d1d1d1;
+            margin-bottom: 20px;
+            min-height: 24px;
+        }
+
+        /* Badges Row */
+        .badges {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .badge {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: #fff;
+            transition: 0.3s;
+        }
+
+        .badge:hover {
+            background: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 0 12px var(--glow-color);
+        }
+
+        /* Social Links */
+        .socials {
+            display: flex;
+            justify-content: center;
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .socials a {
+            color: #fff;
+            font-size: 1.5rem;
+            transition: transform 0.2s, text-shadow 0.2s;
+        }
+
+        .socials a:hover {
+            transform: scale(1.25);
+            text-shadow: 0 0 15px var(--glow-color);
+        }
+
+        /* Audio Controls */
+        .audio-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 8px 16px;
+            border-radius: 30px;
+            width: fit-content;
+            margin: 0 auto;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        #play-pause {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        #volume-slider {
+            width: 80px;
+            accent-color: var(--glow-color);
+            cursor: pointer;
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; transform: scale(0.98); }
+            50% { opacity: 1; transform: scale(1.02); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Click to Enter Screen -->
+    <div id="enter-screen" onclick="enterSite()">
+        <div id="enter-text">click to enter...</div>
+    </div>
+
+    <!-- Edit Toggle Button -->
+    <button id="edit-toggle-btn" onclick="toggleEditor()">
+        <i class="fa-solid fa-pen-to-square"></i> Edit Page
+    </button>
+
+    <!-- Live Editor Panel -->
+    <div id="editor-panel">
+        <div class="editor-header">
+            <h2><i class="fa-solid fa-sliders"></i> Customize Bio</h2>
+            <button class="close-editor" onclick="toggleEditor()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="form-group">
+            <label>Custom Name</label>
+            <input type="text" id="input-name" placeholder="Your Custom Name">
+        </div>
+
+        <div class="form-group">
+            <label>Glow Color</label>
+            <input type="color" id="input-color" value="#ffffff">
+        </div>
+
+        <div class="form-group">
+            <label>Avatar Image URL</label>
+            <input type="text" id="input-pfp" placeholder="https://example.com/avatar.png">
+        </div>
+
+        <div class="form-group">
+            <label>Bio Lines (one per line for typewriter)</label>
+            <textarea id="input-bio" rows="3" placeholder="Line 1&#10;Line 2"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label>Badges (comma separated)</label>
+            <input type="text" id="input-badges" placeholder="Owner, Dev, Gamer">
+        </div>
+
+        <div class="form-group">
+            <label>Background Type</label>
+            <select id="input-bg-type">
+                <option value="image">Image Link (.jpg, .png, .gif, .webp, etc.)</option>
+                <option value="video">Video Link (.mp4, .webm)</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Background URL (paste image or video link)</label>
+            <input type="text" id="input-bg" placeholder="https://example.com/background.jpg">
+        </div>
+
+        <div class="form-group">
+            <label>Music URL (direct .mp3 / .ogg / .wav link)</label>
+            <input type="text" id="input-music" placeholder="https://example.com/song.mp3">
+            <div class="hint">Must be a direct audio file link (not a YouTube/Spotify page link).</div>
+        </div>
+
+        <div class="form-group">
+            <label>Discord Link</label>
+            <input type="text" id="input-discord" placeholder="https://discord.com">
+        </div>
+
+        <div class="form-group">
+            <label>GitHub Link</label>
+            <input type="text" id="input-github" placeholder="https://github.com">
+        </div>
+
+        <div class="form-group">
+            <label>TikTok Link</label>
+            <input type="text" id="input-tiktok" placeholder="https://tiktok.com">
+        </div>
+
+        <div class="form-group">
+            <label>Steam Link</label>
+            <input type="text" id="input-steam" placeholder="https://steamcommunity.com">
+        </div>
+
+        <div class="editor-actions">
+            <button class="btn-save" onclick="saveProfile()">Save Changes</button>
+            <button class="btn-reset" onclick="resetProfile()">Reset</button>
+        </div>
+    </div>
+
+    <!-- Background Media -->
+    <video id="bg-video" loop muted playsinline></video>
+    <img id="bg-image" src="" alt="">
+
+    <!-- Background Music -->
+    <audio id="bg-music" loop></audio>
+
+    <!-- Profile Card -->
+    <div class="profile-card" id="tilt-card">
+        <img id="display-pfp" src="https://api.dicebear.com/9.x/bottts-neutral/svg?seed=gunlol" alt="Avatar" class="pfp">
+        <h1 class="username" id="display-name">Your Custom Name</h1>
+        <p class="bio" id="typewriter"></p>
+
+        <div class="badges" id="display-badges"></div>
+
+        <div class="socials">
+            <a id="link-discord" href="https://discord.com" target="_blank" title="Discord"><i class="fa-brands fa-discord"></i></a>
+            <a id="link-github" href="https://github.com" target="_blank" title="GitHub"><i class="fa-brands fa-github"></i></a>
+            <a id="link-tiktok" href="https://tiktok.com" target="_blank" title="TikTok"><i class="fa-brands fa-tiktok"></i></a>
+            <a id="link-steam" href="https://steamcommunity.com" target="_blank" title="Steam"><i class="fa-brands fa-steam"></i></a>
+        </div>
+
+        <div class="audio-controls">
+            <button id="play-pause" onclick="toggleAudio()"><i class="fa-solid fa-pause"></i></button>
+            <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.3">
+        </div>
+    </div>
+
+    <script>
+        const defaultData = {
+            name: "Your Custom Name",
+            color: "#ffffff",
+            pfp: "https://api.dicebear.com/9.x/bottts-neutral/svg?seed=gunlol",
+            bio: "Put literally anything you want here.\nCustom music • Custom background.\nMade from scratch.",
+            badges: "Owner, Dev, Gamer",
+            bgType: "image",
+            bg: "",
+            music: "",
+            discord: "https://discord.com",
+            github: "https://github.com",
+            tiktok: "https://tiktok.com",
+            steam: "https://steamcommunity.com"
+        };
+
+        let profileData = { ...defaultData, ...(JSON.parse(localStorage.getItem('gunlol_profile')) || {}) };
+
+        const enterScreen = document.getElementById('enter-screen');
+        const bgVideo = document.getElementById('bg-video');
+        const bgImage = document.getElementById('bg-image');
+        const bgMusic = document.getElementById('bg-music');
+        const playPauseBtn = document.getElementById('play-pause');
+        const volumeSlider = document.getElementById('volume-slider');
+        const card = document.getElementById('tilt-card');
+        const editorPanel = document.getElementById('editor-panel');
+
+        // Typewriter state
+        let bioTexts = [];
+        let textIndex = 0;
+        let charIndex = 0;
+        let isDeleting = false;
+        let typeTimer = null;
+        const typewriterEl = document.getElementById('typewriter');
+
+        function applyProfile() {
+            document.title = `${profileData.name} | Bio`;
+            document.documentElement.style.setProperty('--glow-color', profileData.color);
+            document.getElementById('display-name').textContent = profileData.name;
+            document.getElementById('display-pfp').src = profileData.pfp || defaultData.pfp;
+
+            // Badges
+            const badgesContainer = document.getElementById('display-badges');
+            badgesContainer.innerHTML = '';
+            const badgeList = (profileData.badges || '').split(',').map(b => b.trim()).filter(Boolean);
+            badgeList.forEach(badge => {
+                const span = document.createElement('span');
+                span.className = 'badge';
+                span.textContent = badge;
+                badgesContainer.appendChild(span);
+            });
+
+            // Socials
+            document.getElementById('link-discord').href = profileData.discord || '#';
+            document.getElementById('link-github').href = profileData.github || '#';
+            document.getElementById('link-tiktok').href = profileData.tiktok || '#';
+            document.getElementById('link-steam').href = profileData.steam || '#';
+
+            // Background (uses dropdown selection so ANY image URL works)
+            const bgUrl = (profileData.bg || '').trim();
+            if (!bgUrl) {
+                bgImage.style.display = 'none';
+                bgVideo.style.display = 'none';
+                bgVideo.pause();
+            } else if (profileData.bgType === 'video') {
+                bgImage.style.display = 'none';
+                bgVideo.style.display = 'block';
+                if (bgVideo.getAttribute('src') !== bgUrl) {
+                    bgVideo.src = bgUrl;
+                    bgVideo.load();
+                }
+                if (enterScreen.classList.contains('hidden')) {
+                    bgVideo.play().catch(() => {});
+                }
+            } else {
+                bgVideo.pause();
+                bgVideo.style.display = 'none';
+                bgImage.style.display = 'block';
+                bgImage.src = bgUrl;
+            }
+
+            // Music URL
+            const musicUrl = (profileData.music || '').trim();
+            if (musicUrl && bgMusic.getAttribute('src') !== musicUrl) {
+                bgMusic.src = musicUrl;
+                bgMusic.load();
+                if (enterScreen.classList.contains('hidden')) {
+                    bgMusic.volume = volumeSlider.value;
+                    bgMusic.play().catch(() => {});
+                    playPauseBtn.innerHTML = '<i class="fa-solid fa-pause"></i>';
+                }
+            } else if (!musicUrl) {
+                bgMusic.pause();
+                bgMusic.removeAttribute('src');
+            }
+
+            // Typewriter lines
+            bioTexts = (profileData.bio || '').split('\n').map(l => l.trim()).filter(Boolean);
+            if (bioTexts.length === 0) bioTexts = [''];
+            textIndex = 0;
+            charIndex = 0;
+            isDeleting = false;
+            clearTimeout(typeTimer);
+            typeEffect();
+
+            // Fill editor inputs
+            document.getElementById('input-name').value = profileData.name;
+            document.getElementById('input-color').value = profileData.color;
+            document.getElementById('input-pfp').value = profileData.pfp;
+            document.getElementById('input-bio').value = profileData.bio;
+            document.getElementById('input-badges').value = profileData.badges;
+            document.getElementById('input-bg-type').value = profileData.bgType || 'image';
+            document.getElementById('input-bg').value = profileData.bg;
+            document.getElementById('input-music').value = profileData.music;
+            document.getElementById('input-discord').value = profileData.discord;
+            document.getElementById('input-github').value = profileData.github;
+            document.getElementById('input-tiktok').value = profileData.tiktok;
+            document.getElementById('input-steam').value = profileData.steam;
+        }
+
+        function toggleEditor() {
+            editorPanel.classList.toggle('open');
+        }
+
+        function saveProfile() {
+            profileData = {
+                name: document.getElementById('input-name').value,
+                color: document.getElementById('input-color').value,
+                pfp: document.getElementById('input-pfp').value,
+                bio: document.getElementById('input-bio').value,
+                badges: document.getElementById('input-badges').value,
+                bgType: document.getElementById('input-bg-type').value,
+                bg: document.getElementById('input-bg').value,
+                music: document.getElementById('input-music').value,
+                discord: document.getElementById('input-discord').value,
+                github: document.getElementById('input-github').value,
+                tiktok: document.getElementById('input-tiktok').value,
+                steam: document.getElementById('input-steam').value
+            };
+            localStorage.setItem('gunlol_profile', JSON.stringify(profileData));
+            applyProfile();
+            toggleEditor();
+        }
+
+        function resetProfile() {
+            localStorage.removeItem('gunlol_profile');
+            profileData = { ...defaultData };
+            applyProfile();
+        }
+
+        function enterSite() {
+            enterScreen.classList.add('hidden');
+            if (profileData.bgType === 'video' && profileData.bg) {
+                bgVideo.play().catch(() => {});
+            }
+            if (profileData.music) {
+                bgMusic.volume = volumeSlider.value;
+                bgMusic.play().catch(() => {});
+            }
+        }
+
+        function toggleAudio() {
+            if (bgMusic.paused) {
+                bgMusic.play().catch(() => {});
+                playPauseBtn.innerHTML = '<i class="fa-solid fa-pause"></i>';
+            } else {
+                bgMusic.pause();
+                playPauseBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
+            }
+        }
+
+        volumeSlider.addEventListener('input', (e) => {
+            bgMusic.volume = e.target.value;
+        });
+
+        // 3D Card Tilt Effect
+        document.addEventListener('mousemove', (e) => {
+            if (editorPanel.classList.contains('open')) {
+                card.style.transform = 'none';
+                return;
+            }
+            const xAxis = (window.innerWidth / 2 - e.pageX) / 25;
+            const yAxis = (window.innerHeight / 2 - e.pageY) / 25;
+            card.style.transform = `perspective(1000px) rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
+        });
+
+        function typeEffect() {
+            const currentText = bioTexts[textIndex] || '';
+            if (isDeleting) {
+                typewriterEl.textContent = currentText.substring(0, charIndex--);
+            } else {
+                typewriterEl.textContent = currentText.substring(0, charIndex++);
+            }
+
+            let speed = isDeleting ? 40 : 80;
+            if (!isDeleting && charIndex === currentText.length + 1) {
+                speed = 1800;
+                isDeleting = true;
+            } else if (isDeleting && charIndex === 0) {
+                isDeleting = false;
+                textIndex = (textIndex + 1) % bioTexts.length;
+                speed = 400;
+            }
+            typeTimer = setTimeout(typeEffect, speed);
+        }
+
+        // Initialize on load
+        applyProfile();
+    </script>
+</body>
+</html>
